@@ -1,0 +1,51 @@
+# ---------- Android / Gradle ----------
+.gradle/
+**/build/
+/local.properties
+/captures
+**/.cxx/
+**/.externalNativeBuild/
+.externalNativeBuild/
+.cxx/
+.kotlin/
+*.iml
+.idea/
+*.ipr
+*.iws
+*.aab
+*.apk
+*.ap_
+*.dex
+*.class
+*.hprof
+
+# ---------- Secrets et signature (JAMAIS versionnés) ----------
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+keystore.properties
+signing.properties
+secrets.properties
+local.secrets.gradle.kts
+.env
+
+# ---------- Données personnelles / médias de test privés ----------
+/testdata/private/
+**/private-media/
+*.heic.sample
+*.jpg.sample
+*.mp4.sample
+
+# ---------- Système / éditeur ----------
+.DS_Store
+Thumbs.db
+desktop.ini
+*~
+*.log
+
+# ---------- Sorties générées ----------
+/output/
+/dist/
+/reports/

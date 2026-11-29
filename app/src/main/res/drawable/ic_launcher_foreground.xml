@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Logo Mosaïk : quelques tuiles arrondies qui forment une mosaïque.
+  COULEURS : #3F5E5B (vert profond), #C2E2DD (menthe), #F1DAC4 (sable),
+  #FAF8F5 (crème), #A4C9C4 (menthe clair). Aucun texte, aucune image réseau.
+  La zone utile est volontairement centrée dans les 108 dp pour rester
+  visible dans le masque circulaire des icônes adaptatives Android.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <path
+        android:fillColor="#FFC2E2DD"
+        android:pathData="M32,26 H48 A6,6 0 0 1 54,32 V48 A6,6 0 0 1 48,54 H32 A6,6 0 0 1 26,48 V32 A6,6 0 0 1 32,26 Z" />
+    <path
+        android:fillColor="#FFF1DAC4"
+        android:pathData="M60,26 H76 A6,6 0 0 1 82,32 V48 A6,6 0 0 1 76,54 H60 A6,6 0 0 1 54,48 V32 A6,6 0 0 1 60,26 Z" />
+    <path
+        android:fillColor="#FFFAF8F5"
+        android:pathData="M32,54 H48 A6,6 0 0 1 54,60 V76 A6,6 0 0 1 48,82 H32 A6,6 0 0 1 26,76 V60 A6,6 0 0 1 32,54 Z" />
+    <path
+        android:fillColor="#FFA4C9C4"
+        android:pathData="M60,54 H76 A6,6 0 0 1 82,60 V76 A6,6 0 0 1 76,82 H60 A6,6 0 0 1 54,76 V60 A6,6 0 0 1 60,54 Z" />
+    <path
+        android:fillColor="#FF3F5E5B"
+        android:pathData="M51,47 H57 A4,4 0 0 1 61,51 V57 A4,4 0 0 1 57,61 H51 A4,4 0 0 1 47,57 V51 A4,4 0 0 1 51,47 Z" />
+</vector>
