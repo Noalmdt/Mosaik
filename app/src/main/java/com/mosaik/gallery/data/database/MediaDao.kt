@@ -42,6 +42,8 @@ interface MediaDao {
         albumVolume: String?,
         startSeconds: Long?,
         endSeconds: Long?,
+        category: String?,
+        recentSince: Long?,
     ): PagingSource<Int, MediaItemEntity>
 
     @Query("SELECT * FROM media_items WHERE $FILTER_WHERE ORDER BY dateAddedSeconds DESC, mediaStoreId DESC")
@@ -53,6 +55,8 @@ interface MediaDao {
         albumVolume: String?,
         startSeconds: Long?,
         endSeconds: Long?,
+        category: String?,
+        recentSince: Long?,
     ): List<MediaItemEntity>
 
     @Query(
@@ -137,4 +141,21 @@ private const val FILTER_WHERE = """
     AND (:albumVolume IS NULL OR volumeName = :albumVolume)
     AND (:startSeconds IS NULL OR dateAddedSeconds >= :startSeconds)
     AND (:endSeconds IS NULL OR dateAddedSeconds <= :endSeconds)
+    AND (:category IS NULL OR (
+        (:category = 'VIDEOS' AND (isVideo = 1 OR mimeType LIKE 'video/%'))
+        OR (:category = 'IMAGES' AND isVideo = 0 AND mimeType NOT LIKE 'video/%')
+        OR (:category = 'FAVORITES' AND isLocalFavorite = 1)
+        OR (:category = 'CAPTURES' AND (
+            lower(relativePath) LIKE '%dcim%'
+            OR lower(relativePath) LIKE '%camera%'
+            OR lower(relativePath) LIKE '%capture%'
+        ))
+        OR (:category = 'DOWNLOADS' AND (
+            lower(relativePath) LIKE '%download%'
+            OR lower(relativePath) LIKE '%telecharg%'
+            OR relativePath LIKE '%télécharg%'
+            OR relativePath LIKE '%Télécharg%'
+        ))
+        OR (:category = 'RECENTS' AND dateAddedSeconds >= :recentSince)
+    ))
 """

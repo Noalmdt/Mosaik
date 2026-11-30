@@ -24,6 +24,7 @@ import com.mosaik.gallery.data.faces.SecureFaceStore
 import com.mosaik.gallery.data.settings.SettingsDataStore
 import com.mosaik.gallery.domain.face.FaceClustering
 import com.mosaik.gallery.domain.face.FaceEmbedding
+import com.mosaik.gallery.domain.face.FaceRect
 import com.mosaik.gallery.domain.face.PersonCluster
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,12 +38,14 @@ data class PersonUiModel(
     val name: String,
     val faceCount: Int,
     val representativeUri: String?,
+    val representativeBox: FaceRect = FaceRect.FULL,
 )
 
 data class FaceUiModel(
     val id: String,
     val mediaUri: String,
     val indexInPhoto: Int,
+    val box: FaceRect = FaceRect.FULL,
 )
 
 data class PeopleUiState(
@@ -323,6 +326,7 @@ class PeopleViewModel(
                     id = embedding.id,
                     mediaUri = embedding.mediaUri,
                     indexInPhoto = embedding.faceIndex + 1,
+                    box = embedding.box,
                 )
             }
     }
@@ -344,13 +348,14 @@ class PeopleViewModel(
 
     private fun refreshUi(status: String? = null) {
         val people = clusters.mapIndexed { index, cluster ->
+            val representative = embeddings
+                .firstOrNull { it.id == cluster.representativeEmbeddingId }
             PersonUiModel(
                 id = cluster.id,
                 name = cluster.displayName ?: "Personne ${index + 1}",
                 faceCount = cluster.embeddingIds.size,
-                representativeUri = embeddings
-                    .firstOrNull { it.id == cluster.representativeEmbeddingId }
-                    ?.mediaUri,
+                representativeUri = representative?.mediaUri,
+                representativeBox = representative?.box ?: FaceRect.FULL,
             )
         }
         val visibleFaces = embeddings.map { embedding ->
@@ -358,6 +363,7 @@ class PeopleViewModel(
                 id = embedding.id,
                 mediaUri = embedding.mediaUri,
                 indexInPhoto = embedding.faceIndex + 1,
+                box = embedding.box,
             )
         }
         _uiState.value = _uiState.value.copy(

@@ -19,6 +19,8 @@ import android.app.Application
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.mosaik.gallery.data.ai.LocalAnalysisIndexer
+import com.mosaik.gallery.data.ai.SecureAnalysisStore
 import com.mosaik.gallery.data.backup.BackupArchive
 import com.mosaik.gallery.data.database.MosaikDatabase
 import com.mosaik.gallery.data.editor.EditStore
@@ -31,6 +33,7 @@ import com.mosaik.gallery.data.trash.TrashRepository
 import com.mosaik.gallery.data.vault.MediaStoreDeleter
 import com.mosaik.gallery.data.vault.VaultRepository
 import com.mosaik.gallery.feature.albums.AlbumsViewModel
+import com.mosaik.gallery.feature.analysis.AnalysisViewModel
 import com.mosaik.gallery.feature.backup.BackupViewModel
 import com.mosaik.gallery.feature.editor.EditorViewModel
 import com.mosaik.gallery.feature.faces.FacePrototypeViewModel
@@ -83,6 +86,7 @@ class AppContainer(private val application: Application) {
     fun galleryViewModelFactory(
         folder: String? = null,
         volume: String? = null,
+        category: String? = null,
     ): ViewModelProvider.Factory = viewModelFactory {
         initializer {
             GalleryViewModel(
@@ -92,6 +96,7 @@ class AppContainer(private val application: Application) {
                 trashRepository,
                 folder,
                 volume,
+                category,
             )
         }
     }
@@ -133,6 +138,15 @@ class AppContainer(private val application: Application) {
 
     val peopleViewModelFactory: ViewModelProvider.Factory = viewModelFactory {
         initializer { PeopleViewModel(secureFaceStore, faceIndexer, settings) }
+    }
+
+    private val secureAnalysisStore = SecureAnalysisStore(application)
+    private val localAnalysisIndexer = LocalAnalysisIndexer(application)
+
+    val analysisViewModelFactory: ViewModelProvider.Factory = viewModelFactory {
+        initializer {
+            AnalysisViewModel(secureAnalysisStore, localAnalysisIndexer, mediaRepository)
+        }
     }
 }
 

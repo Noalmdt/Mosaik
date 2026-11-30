@@ -52,7 +52,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
+import com.mosaik.gallery.ui.ThumbnailImage
+import com.mosaik.gallery.ui.minimumTouchTarget
 
 /** Écran Personnes : données chiffrées au repos, affichées directement à l'ouverture. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -70,6 +71,11 @@ fun PeopleScreen(viewModel: PeopleViewModel, modifier: Modifier = Modifier) {
     ) {
         Text("Personnes", style = MaterialTheme.typography.titleLarge)
         Text(state.status, style = MaterialTheme.typography.bodyMedium)
+        Text(
+            text = "Personnes enregistrées : ${state.people.size} — " +
+                "visages enregistrés : ${state.faces.size}",
+            style = MaterialTheme.typography.bodySmall,
+        )
         Text(
             text = "Les noms, vecteurs et groupes restent chiffrés dans le stockage privé. " +
                 "Aucun déverrouillage n'est demandé ici ; le coffre protégé est prévu pour les médias.",
@@ -97,6 +103,7 @@ fun PeopleScreen(viewModel: PeopleViewModel, modifier: Modifier = Modifier) {
             Button(
                 onClick = viewModel::analyzeUntestedPhotos,
                 enabled = !state.isRunning,
+                modifier = Modifier.minimumTouchTarget(),
             ) {
                 Text(
                     if (state.isRunning) {
@@ -107,11 +114,17 @@ fun PeopleScreen(viewModel: PeopleViewModel, modifier: Modifier = Modifier) {
                 )
             }
             if (state.isRunning) {
-                TextButton(onClick = viewModel::stopAnalysis) {
+                TextButton(
+                    onClick = viewModel::stopAnalysis,
+                    modifier = Modifier.minimumTouchTarget(),
+                ) {
                     Text("Arrêter")
                 }
             }
-            TextButton(onClick = viewModel::askDeleteAll) {
+            TextButton(
+                onClick = viewModel::askDeleteAll,
+                modifier = Modifier.minimumTouchTarget(),
+            ) {
                 Text("Tout supprimer")
             }
         }
@@ -273,9 +286,11 @@ private fun PersonCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            AsyncImage(
+            ThumbnailImage(
                 model = person.representativeUri?.let { Uri.parse(it) },
                 contentDescription = null,
+                decodeSize = 96.dp,
+                transformations = listOf(FaceCropTransformation(person.representativeBox)),
                 modifier = Modifier
                     .size(72.dp)
                     .clip(CircleShape),
@@ -290,7 +305,10 @@ private fun PersonCard(
                 "${person.faceCount} visage(s)",
                 style = MaterialTheme.typography.bodySmall,
             )
-            TextButton(onClick = onToggle) {
+            TextButton(
+                onClick = onToggle,
+                modifier = Modifier.minimumTouchTarget(),
+            ) {
                 Text(if (expanded) "Masquer" else "Voir")
             }
             if (expanded) {
@@ -305,15 +323,15 @@ private fun PersonCard(
                 ) {
                     TextButton(
                         onClick = onRename,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().minimumTouchTarget(),
                     ) { Text("Renommer") }
                     TextButton(
                         onClick = onMerge,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().minimumTouchTarget(),
                     ) { Text("Fusionner") }
                     TextButton(
                         onClick = onDelete,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().minimumTouchTarget(),
                     ) { Text("Supprimer") }
                 }
             }
@@ -329,23 +347,31 @@ private fun FaceThumb(
 ) {
     var showTargets by remember { mutableStateOf(false) }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        AsyncImage(
+        ThumbnailImage(
             model = Uri.parse(face.mediaUri),
             contentDescription = "Visage ${face.indexInPhoto}",
+            decodeSize = 96.dp,
+            transformations = listOf(FaceCropTransformation(face.box)),
             modifier = Modifier.size(72.dp),
             contentScale = ContentScale.Crop,
         )
         Text("#${face.indexInPhoto}", style = MaterialTheme.typography.bodySmall)
-        TextButton(onClick = { showTargets = !showTargets }) {
+        TextButton(
+            onClick = { showTargets = !showTargets },
+            modifier = Modifier.minimumTouchTarget(),
+        ) {
             Text("Déplacer")
         }
         if (showTargets) {
             Column {
                 targets.forEach { target ->
-                    TextButton(onClick = {
-                        onReassign(face.id, target.id)
-                        showTargets = false
-                    }) {
+                    TextButton(
+                        onClick = {
+                            onReassign(face.id, target.id)
+                            showTargets = false
+                        },
+                        modifier = Modifier.minimumTouchTarget(),
+                    ) {
                         Text(target.name)
                     }
                 }

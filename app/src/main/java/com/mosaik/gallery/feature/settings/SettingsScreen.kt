@@ -32,8 +32,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.mosaik.gallery.data.settings.ThemeMode
+import com.mosaik.gallery.ui.minimumTouchTarget
 
 @Composable
 fun SettingsScreen(viewModel: SettingsViewModel, modifier: Modifier = Modifier) {
@@ -79,6 +83,12 @@ fun SettingsScreen(viewModel: SettingsViewModel, modifier: Modifier = Modifier) 
             Switch(
                 checked = faceAutoAnalysis,
                 onCheckedChange = viewModel::setFaceAutoAnalysis,
+                modifier = Modifier
+                    .minimumTouchTarget()
+                    .semantics {
+                        contentDescription = "Analyse automatique"
+                        stateDescription = if (faceAutoAnalysis) "Activée" else "Désactivée"
+                    },
             )
         }
 
@@ -112,5 +122,6 @@ private fun ThemeChip(
         selected = current == mode,
         onClick = { onSelect(mode) },
         label = { Text(label) },
+        modifier = Modifier.minimumTouchTarget(),
     )
 }

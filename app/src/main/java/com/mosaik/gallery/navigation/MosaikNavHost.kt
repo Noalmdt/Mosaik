@@ -43,6 +43,8 @@ import androidx.navigation.navArgument
 import com.mosaik.gallery.MosaikApplication
 import com.mosaik.gallery.feature.albums.AlbumsScreen
 import com.mosaik.gallery.feature.albums.AlbumsViewModel
+import com.mosaik.gallery.feature.analysis.AnalysisScreen
+import com.mosaik.gallery.feature.analysis.AnalysisViewModel
 import com.mosaik.gallery.feature.backup.BackupScreen
 import com.mosaik.gallery.feature.backup.BackupViewModel
 import com.mosaik.gallery.feature.editor.EditorScreen
@@ -73,6 +75,7 @@ fun MosaikNavHost(application: MosaikApplication, modifier: Modifier = Modifier)
         route?.startsWith("album?") == true -> "Album"
         route == "settings" -> "Réglages"
         route == "people" -> "Personnes"
+        route == "analysis" -> "Analyse locale"
         route == "vault" -> "Coffre protégé"
         route == "trash" -> "Corbeille"
         route == "backup" -> "Sauvegarde locale"
@@ -114,6 +117,13 @@ fun MosaikNavHost(application: MosaikApplication, modifier: Modifier = Modifier)
                             onClick = {
                                 menuExpanded = false
                                 navController.navigate("albums")
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Analyse locale") },
+                            onClick = {
+                                menuExpanded = false
+                                navController.navigate("analysis")
                             },
                         )
                         DropdownMenuItem(
@@ -179,10 +189,15 @@ fun MosaikNavHost(application: MosaikApplication, modifier: Modifier = Modifier)
                                     "&volume=${Uri.encode(album.volumeName)}",
                             )
                         },
+                        onOpenVirtualAlbum = { album ->
+                            navController.navigate(
+                                "album?category=${Uri.encode(album.kind.navigationKey)}",
+                            )
+                        },
                     )
                 }
                 composable(
-                    route = "album?folder={folder}&volume={volume}",
+                    route = "album?folder={folder}&volume={volume}&category={category}",
                     arguments = listOf(
                         navArgument("folder") {
                             type = NavType.StringType
@@ -194,13 +209,23 @@ fun MosaikNavHost(application: MosaikApplication, modifier: Modifier = Modifier)
                             nullable = true
                             defaultValue = null
                         },
+                        navArgument("category") {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        },
                     ),
                 ) { entry ->
                     val folder = entry.arguments?.getString("folder")
                     val volume = entry.arguments?.getString("volume")
+                    val category = entry.arguments?.getString("category")
                     val viewModel: GalleryViewModel = viewModel(
-                        key = "album-$folder-$volume",
-                        factory = application.container.galleryViewModelFactory(folder, volume),
+                        key = "album-$folder-$volume-$category",
+                        factory = application.container.galleryViewModelFactory(
+                            folder,
+                            volume,
+                            category,
+                        ),
                     )
                     GalleryScreen(
                         viewModel = viewModel,
@@ -222,6 +247,12 @@ fun MosaikNavHost(application: MosaikApplication, modifier: Modifier = Modifier)
                         factory = application.container.peopleViewModelFactory,
                     )
                     PeopleScreen(viewModel = viewModel)
+                }
+                composable("analysis") {
+                    val viewModel: AnalysisViewModel = viewModel(
+                        factory = application.container.analysisViewModelFactory,
+                    )
+                    AnalysisScreen(viewModel = viewModel)
                 }
                 composable("vault") {
                     val viewModel: VaultViewModel = viewModel(

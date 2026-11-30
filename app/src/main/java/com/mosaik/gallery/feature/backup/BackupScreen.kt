@@ -40,10 +40,17 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.mosaik.gallery.data.backup.BackupCategory
+import com.mosaik.gallery.ui.minimumTouchTarget
 
 @Composable
 fun BackupScreen(viewModel: BackupViewModel, modifier: Modifier = Modifier) {
@@ -77,25 +84,35 @@ fun BackupScreen(viewModel: BackupViewModel, modifier: Modifier = Modifier) {
                 selected = state.mode == BackupMode.SAVE,
                 onClick = { viewModel.setMode(BackupMode.SAVE) },
                 label = { Text("Sauvegarder") },
+                modifier = Modifier.minimumTouchTarget(),
             )
             FilterChip(
                 selected = state.mode == BackupMode.RESTORE,
                 onClick = { viewModel.setMode(BackupMode.RESTORE) },
                 label = { Text("Restaurer") },
+                modifier = Modifier.minimumTouchTarget(),
             )
         }
 
         Text("Coche ce que tu veux inclure", style = MaterialTheme.typography.titleMedium)
         BackupCategory.entries.forEach { category ->
+            val checked = state.selection.isEnabled(category)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { viewModel.setCategory(category, !state.selection.isEnabled(category)) },
+                    .minimumTouchTarget()
+                    .clickable { viewModel.setCategory(category, !checked) }
+                    .semantics(mergeDescendants = true) {
+                        role = Role.Checkbox
+                        contentDescription = category.label
+                        stateDescription = if (checked) "Coché" else "Non coché"
+                    },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Checkbox(
-                    checked = state.selection.isEnabled(category),
-                    onCheckedChange = { checked -> viewModel.setCategory(category, checked) },
+                    checked = checked,
+                    onCheckedChange = null,
+                    modifier = Modifier.clearAndSetSemantics { },
                 )
                 Column(modifier = Modifier.padding(start = 8.dp)) {
                     Text(category.label, style = MaterialTheme.typography.bodyLarge)

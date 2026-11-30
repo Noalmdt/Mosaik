@@ -19,9 +19,11 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import com.mosaik.gallery.domain.face.FaceEmbedding
+import com.mosaik.gallery.domain.face.FaceRect
 import com.mosaik.gallery.domain.face.PersonCluster
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.security.GeneralSecurityException
 import java.security.KeyStore
@@ -111,13 +113,19 @@ class SecureFaceStore(context: Context) {
         }
     }
 
+    /**
+     * Déchiffrement par blocs : un appel `doFinal` avec une clé AndroidKeyStore
+     * transmet tout le payload au service système. Avec plusieurs centaines de
+     * visages, la transaction devient trop grosse et l'application plante.
+     * Le format de fichier reste identique (IV + chiffré + tag GCM).
+     */
     private fun decrypt(source: File): String {
         val bytes = try {
             source.readBytes()
         } catch (exception: Exception) {
             throw IllegalStateException("Impossible de lire les données faciales", exception)
         }
-        if (bytes.size <= IV_SIZE) {
+        if (bytes.size <= IV_SIZE + TAG_LENGTH_BYTES) {
             throw IllegalStateException("Données faciales corrompues")
         }
 
@@ -128,18 +136,41 @@ class SecureFaceStore(context: Context) {
                 secretKey(),
                 GCMParameterSpec(TAG_LENGTH_BITS, bytes.copyOfRange(0, IV_SIZE)),
             )
-            cipher.doFinal(bytes, IV_SIZE, bytes.size - IV_SIZE)
+            val payload = bytes.copyOfRange(IV_SIZE, bytes.size)
+            val output = ByteArrayOutputStream()
+            val dataLimit = payload.size - TAG_LENGTH_BYTES
+            var offset = 0
+            while (offset < dataLimit) {
+                val length = minOf(CRYPTO_CHUNK_SIZE, dataLimit - offset)
+                val decoded = cipher.update(payload, offset, length)
+                if (decoded != null) output.write(decoded)
+                offset += length
+            }
+            output.write(cipher.doFinal(payload, offset, payload.size - offset))
+            output.toByteArray()
         } catch (exception: GeneralSecurityException) {
             throw IllegalStateException("Données faciales illisibles ou clé perdue", exception)
         }
         return String(decrypted, Charsets.UTF_8)
     }
 
+    /** Chiffrement par blocs, symétrique de [decrypt]. */
     private fun encrypt(target: File, plain: String) {
         val encrypted = try {
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.ENCRYPT_MODE, secretKey())
-            cipher.iv + cipher.doFinal(plain.toByteArray(Charsets.UTF_8))
+            val iv = cipher.iv
+            val payload = plain.toByteArray(Charsets.UTF_8)
+            val output = ByteArrayOutputStream()
+            var offset = 0
+            while (offset < payload.size) {
+                val length = minOf(CRYPTO_CHUNK_SIZE, payload.size - offset)
+                val encoded = cipher.update(payload, offset, length)
+                if (encoded != null) output.write(encoded)
+                offset += length
+            }
+            output.write(cipher.doFinal())
+            iv + output.toByteArray()
         } catch (exception: GeneralSecurityException) {
             throw IllegalStateException("Impossible de chiffrer les données faciales", exception)
         }
@@ -184,7 +215,15 @@ class SecureFaceStore(context: Context) {
                     .put("id", embedding.id)
                     .put("mediaUri", embedding.mediaUri)
                     .put("faceIndex", embedding.faceIndex)
-                    .put("vector", vector),
+                    .put("vector", vector)
+                    .put(
+                        "box",
+                        JSONObject()
+                            .put("x", embedding.box.x.toDouble())
+                            .put("y", embedding.box.y.toDouble())
+                            .put("w", embedding.box.width.toDouble())
+                            .put("h", embedding.box.height.toDouble()),
+                    ),
             )
         }
 
@@ -221,11 +260,25 @@ class SecureFaceStore(context: Context) {
             val vector = FloatArray(vectorArray.length()) { position ->
                 vectorArray.getDouble(position).toFloat()
             }
+            // Champ facultatif : les visages enregistrés avant l'ajout du
+            // recadrage restent lisibles et affichent la photo entière.
+            val storedBox = item.optJSONObject("box")
+            val box = if (storedBox == null) {
+                FaceRect.FULL
+            } else {
+                FaceRect(
+                    x = storedBox.optDouble("x", 0.0).toFloat(),
+                    y = storedBox.optDouble("y", 0.0).toFloat(),
+                    width = storedBox.optDouble("w", 1.0).toFloat(),
+                    height = storedBox.optDouble("h", 1.0).toFloat(),
+                )
+            }
             embeddings += FaceEmbedding(
                 id = item.getString("id"),
                 mediaUri = item.getString("mediaUri"),
                 faceIndex = item.getInt("faceIndex"),
                 vector = vector,
+                box = box,
             )
         }
 
@@ -255,6 +308,8 @@ class SecureFaceStore(context: Context) {
         const val TRANSFORMATION = "AES/GCM/NoPadding"
         const val IV_SIZE = 12
         const val TAG_LENGTH_BITS = 128
+        const val TAG_LENGTH_BYTES = TAG_LENGTH_BITS / 8
+        const val CRYPTO_CHUNK_SIZE = 64 * 1024
         const val FORMAT_VERSION = 1
     }
 }

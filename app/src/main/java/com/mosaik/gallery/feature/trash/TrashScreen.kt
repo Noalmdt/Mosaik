@@ -38,8 +38,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
 import com.mosaik.gallery.data.trash.TrashItem
+import com.mosaik.gallery.ui.ThumbnailImage
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -130,9 +130,10 @@ private fun TrashItemCard(
             modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            AsyncImage(
+            ThumbnailImage(
                 model = preview,
                 contentDescription = item.displayName,
+                decodeSize = 96.dp,
                 modifier = Modifier.size(64.dp),
                 contentScale = ContentScale.Crop,
             )

@@ -44,6 +44,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -51,6 +57,7 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import com.mosaik.gallery.data.backup.BackupCategory
+import com.mosaik.gallery.ui.minimumTouchTarget
 import java.util.Hashtable
 import kotlin.math.roundToInt
 
@@ -83,11 +90,13 @@ fun MigrationScreen(viewModel: MigrationViewModel, modifier: Modifier = Modifier
                 selected = state.role == MigrationRole.RECEIVER,
                 onClick = { viewModel.setRole(MigrationRole.RECEIVER) },
                 label = { Text("Recevoir (nouveau téléphone)") },
+                modifier = Modifier.minimumTouchTarget(),
             )
             FilterChip(
                 selected = state.role == MigrationRole.SENDER,
                 onClick = { viewModel.setRole(MigrationRole.SENDER) },
                 label = { Text("Envoyer (ancien téléphone)") },
+                modifier = Modifier.minimumTouchTarget(),
             )
         }
 
@@ -235,11 +244,22 @@ private fun SenderSection(viewModel: MigrationViewModel, state: MigrationUiState
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .minimumTouchTarget()
                 .clickable(enabled = !busy) { viewModel.setCategory(category, !checked) }
-                .padding(vertical = 4.dp),
+                .padding(vertical = 4.dp)
+                .semantics(mergeDescendants = true) {
+                    role = Role.Checkbox
+                    contentDescription = category.label
+                    stateDescription = if (checked) "Coché" else "Non coché"
+                },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Checkbox(checked = checked, onCheckedChange = null, enabled = !busy)
+            Checkbox(
+                checked = checked,
+                onCheckedChange = null,
+                enabled = !busy,
+                modifier = Modifier.clearAndSetSemantics { },
+            )
             Column(modifier = Modifier.padding(start = 8.dp)) {
                 Text(category.label)
                 Text(

@@ -23,6 +23,7 @@ import com.mosaik.gallery.data.ai.FaceAligner
 import com.mosaik.gallery.data.ai.FaceDetector
 import com.mosaik.gallery.data.ai.FaceEmbedder
 import com.mosaik.gallery.domain.face.FaceEmbedding
+import com.mosaik.gallery.domain.face.FaceRect
 import java.util.UUID
 
 /** Résultat d'une passe d'analyse locale, sans aucune donnée réseau. */
@@ -109,6 +110,7 @@ class FaceIndexer(private val context: Context) {
                                 mediaUri = photo.uri.toString(),
                                 faceIndex = faceIndex,
                                 vector = activeEmbedder.embed(aligned).copyOf(),
+                                box = FaceRect(face.x, face.y, face.width, face.height),
                             )
                         } finally {
                             aligned.recycle()

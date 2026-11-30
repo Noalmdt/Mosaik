@@ -26,6 +26,11 @@ import com.mosaik.gallery.data.mediastore.IndexResult
 import com.mosaik.gallery.data.mediastore.MediaStoreIndexer
 import com.mosaik.gallery.domain.gallery.Album
 import com.mosaik.gallery.domain.gallery.GallerySearchSpec
+import com.mosaik.gallery.domain.gallery.VirtualAlbum
+import com.mosaik.gallery.domain.gallery.VirtualAlbumKind
+import com.mosaik.gallery.domain.gallery.VirtualMediaFacts
+import com.mosaik.gallery.domain.gallery.matchesVirtualAlbum
+import com.mosaik.gallery.domain.gallery.recentSinceSeconds
 import com.mosaik.gallery.domain.model.MediaItem
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -40,6 +45,7 @@ class MediaRepository(
         favoritesOnly: Boolean = false,
         albumFolder: String? = null,
         albumVolume: String? = null,
+        category: String? = null,
     ): Flow<PagingData<MediaItem>> {
         val filters = spec.filters()
         return Pager(
@@ -57,6 +63,8 @@ class MediaRepository(
                     albumVolume = albumVolume,
                     startSeconds = filters.start,
                     endSeconds = filters.end,
+                    category = category,
+                    recentSince = category.recentSince(),
                 )
             },
         ).flow.map { pagingData -> pagingData.map(MediaItemEntity::toDomain) }
@@ -73,6 +81,7 @@ class MediaRepository(
         favoritesOnly: Boolean = false,
         albumFolder: String? = null,
         albumVolume: String? = null,
+        category: String? = null,
     ): List<MediaItem> {
         val filters = spec.filters()
         return dao.allItemsFiltered(
@@ -83,6 +92,8 @@ class MediaRepository(
             albumVolume = albumVolume,
             startSeconds = filters.start,
             endSeconds = filters.end,
+            category = category,
+            recentSince = category.recentSince(),
         ).map(MediaItemEntity::toDomain)
     }
 
@@ -96,6 +107,34 @@ class MediaRepository(
             coverUri = row.coverUri?.let(Uri::parse),
             newestSeconds = row.newestSeconds,
         )
+    }
+
+    /**
+     * Vues automatiques calculées en un passage sur l'index local. Aucune table
+     * supplémentaire, aucune écriture : la couverture est le média le plus récent.
+     */
+    suspend fun virtualAlbums(nowSeconds: Long): List<VirtualAlbum> {
+        val items = allItems()
+        if (items.isEmpty()) return emptyList()
+        return VirtualAlbumKind.values().mapNotNull { kind ->
+            val matching = items.filter { item ->
+                matchesVirtualAlbum(kind, item.toVirtualFacts(), nowSeconds)
+            }
+            if (matching.isEmpty()) {
+                null
+            } else {
+                val cover = matching.maxWith(
+                    compareBy<MediaItem> { it.dateAddedSeconds }
+                        .thenBy { it.mediaStoreId },
+                )
+                VirtualAlbum(
+                    kind = kind,
+                    mediaCount = matching.size,
+                    coverUri = cover.uri,
+                    newestSeconds = cover.dateAddedSeconds,
+                )
+            }
+        }
     }
 
     /** Écrit uniquement dans l'index chiffré : jamais dans MediaStore. */
@@ -120,6 +159,22 @@ private fun GallerySearchSpec.filters(): RepositoryFilters = RepositoryFilters(
     folder = folderPattern.ifEmpty { null },
     start = startEpochSeconds,
     end = endEpochSeconds,
+)
+
+/** Borne « Récents » calculée à l'ouverture de la catégorie. */
+private fun String?.recentSince(): Long? =
+    if (this == VirtualAlbumKind.RECENTS.navigationKey) {
+        recentSinceSeconds(System.currentTimeMillis() / 1_000L)
+    } else {
+        null
+    }
+
+private fun MediaItem.toVirtualFacts(): VirtualMediaFacts = VirtualMediaFacts(
+    isVideo = isVideo || mimeType.startsWith("video/", ignoreCase = true),
+    mimeType = mimeType,
+    relativePath = relativePath,
+    dateAddedSeconds = dateAddedSeconds,
+    isLocalFavorite = isLocalFavorite,
 )
 
 private fun MediaItemEntity.toDomain(): MediaItem = MediaItem(

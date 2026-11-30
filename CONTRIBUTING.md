@@ -24,6 +24,16 @@ Merci de votre intérêt. La langue principale du projet est le français.
 
 Ajouter un test JVM pour toute règle métier nouvelle ou corrigée. La suite doit rester verte ; le nombre courant de tests est indiqué dans `ETAT_ACTUEL.md`.
 
+## Intégration continue
+
+Le workflow `.github/workflows/ci.yml` s'exécute sur chaque push vers `main`, sur chaque pull request et manuellement (`workflow_dispatch`). Il :
+
+- installe JDK 17 et le SDK Android, puis active le cache Gradle **open source** (`cache-provider: basic`) ;
+- exécute `./gradlew testDebugUnitTest assembleDebug --no-daemon` sur `ubuntu-latest` ;
+- publie les rapports de tests (toujours) et l'APK debug (en cas de succès) comme artefacts de 7 jours.
+
+Il ne contient aucun secret, ne signe rien et ne publie rien. Le runner rend le wrapper exécutable (`chmod +x ./gradlew`) car l'index Git créé sous Windows le stocke en mode `100644`.
+
 ## Style
 
 - Kotlin idiomatique, Jetpack Compose pour l'interface.

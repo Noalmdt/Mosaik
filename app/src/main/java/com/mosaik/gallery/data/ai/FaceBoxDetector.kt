@@ -22,6 +22,8 @@ import com.google.mediapipe.framework.image.BitmapImageBuilder
 import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.facedetector.FaceDetector as MediaPipeFaceDetector
+import com.mosaik.gallery.domain.face.FaceGeometry
+import com.mosaik.gallery.domain.face.FaceRect
 
 /** Boîte faciale renvoyée par le détecteur BlazeFace full-range, en pixels. */
 data class FaceBox(
@@ -36,6 +38,10 @@ data class FaceBox(
  * l'URL officielle MediaPipe et vérifié par empreinte SHA-256. Il peut détecter
  * jusqu'à 10 visages, contre 1–2 observés avec le détecteur intégré au
  * Face Landmarker sur nos photos de groupe de 8 personnes.
+ *
+ * Ce modèle est volontairement très large : à seuil bas, il réagit à des
+ * textures ou des objets. Les boîtes trop petites, trop allongées ou hors
+ * cadre sont donc écartées avant d'être transmises au Face Landmarker.
  */
 class FaceBoxDetector(context: Context) : AutoCloseable {
 
@@ -59,9 +65,19 @@ class FaceBoxDetector(context: Context) : AutoCloseable {
         // utilisable pour le recadrage et l'alignement ensuite.
         BitmapImageBuilder(bitmap.copy(bitmap.config ?: Bitmap.Config.ARGB_8888, false))
             .build().use { image ->
-                detector.detect(image).detections().map { detection ->
+                detector.detect(image).detections().mapNotNull { detection ->
+                    val bounds = detection.boundingBox()
+                    val normalized = FaceRect(
+                        x = bounds.left / bitmap.width,
+                        y = bounds.top / bitmap.height,
+                        width = bounds.width() / bitmap.width,
+                        height = bounds.height() / bitmap.height,
+                    )
+                    if (!FaceGeometry.isValid(normalized, bitmap.width, bitmap.height)) {
+                        return@mapNotNull null
+                    }
                     FaceBox(
-                        bounds = detection.boundingBox(),
+                        bounds = bounds,
                         score = detection.categories().firstOrNull()?.score() ?: 0f,
                     )
                 }
@@ -72,7 +88,10 @@ class FaceBoxDetector(context: Context) : AutoCloseable {
     }
 
     private companion object {
-        const val DETECTION_THRESHOLD = 0.3f
+        // Les visages des photos de groupe mesurées sur le WP56 ont des scores
+        // de 0,44 à 0,96 : garder 0,45 n'en perd aucun. Le filtrage des faux
+        // positifs est fait ensuite par les points faciaux et la géométrie.
+        const val DETECTION_THRESHOLD = 0.45f
         const val SUPPRESSION_THRESHOLD = 0.3f
     }
 }

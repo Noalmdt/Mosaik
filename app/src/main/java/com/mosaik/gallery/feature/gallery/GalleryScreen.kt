@@ -63,17 +63,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
-import coil.compose.AsyncImage
 import com.mosaik.gallery.domain.gallery.AlbumLabels
+import com.mosaik.gallery.domain.gallery.categoryLabel
 import com.mosaik.gallery.domain.model.MediaItem
 import com.mosaik.gallery.domain.util.DateGrouping
 import com.mosaik.gallery.feature.exif.ExifDialog
+import com.mosaik.gallery.ui.ThumbnailImage
+import com.mosaik.gallery.ui.minimumTouchTarget
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -88,6 +92,7 @@ fun GalleryScreen(
     var vaultCandidate by remember { mutableStateOf<MediaItem?>(null) }
     var trashCandidate by remember { mutableStateOf<MediaItem?>(null) }
     var exifCandidate by remember { mutableStateOf<MediaItem?>(null) }
+    var videoCandidate by remember { mutableStateOf<MediaItem?>(null) }
     var pendingExifItem by remember { mutableStateOf<MediaItem?>(null) }
     var showVaultBatchDialog by remember { mutableStateOf(false) }
     var showTrashBatchDialog by remember { mutableStateOf(false) }
@@ -210,14 +215,9 @@ fun GalleryScreen(
     }
 
     fun openVideo(item: MediaItem) {
-        val intent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(item.uri, item.mimeType.ifBlank { "video/*" })
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-        runCatching { context.startActivity(intent) }
-            .onFailure {
-                Toast.makeText(context, "Aucun lecteur vidéo disponible", Toast.LENGTH_SHORT).show()
-            }
+        // On ferme d'abord la visionneuse d'image pour laisser la place au lecteur local.
+        viewModel.closeViewer()
+        videoCandidate = item
     }
 
     val selection = uiState.selection
@@ -263,12 +263,13 @@ fun GalleryScreen(
                 selected = !uiState.favoritesOnly,
                 onClick = { viewModel.setFavoritesOnly(false) },
                 label = { Text("Tous") },
+                modifier = Modifier.minimumTouchTarget(),
             )
             FilterChip(
                 selected = uiState.favoritesOnly,
                 onClick = { viewModel.setFavoritesOnly(true) },
                 label = { Text("Favoris") },
-                modifier = Modifier.padding(start = 8.dp),
+                modifier = Modifier.padding(start = 8.dp).minimumTouchTarget(),
             )
             if (
                 uiState.folder == null &&
@@ -276,7 +277,27 @@ fun GalleryScreen(
             ) {
                 TextButton(
                     onClick = viewModel::clearFilters,
-                    modifier = Modifier.padding(start = 8.dp),
+                    modifier = Modifier.padding(start = 8.dp).minimumTouchTarget(),
+                ) { Text("Effacer") }
+            }
+        }
+        val activeCategoryLabel = categoryLabel(uiState.category)
+        if (activeCategoryLabel != null) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                FilterChip(
+                    selected = true,
+                    onClick = viewModel::clearFilters,
+                    label = {
+                        Text("Catégorie : $activeCategoryLabel", maxLines = 1)
+                    },
+                    modifier = Modifier.weight(1f, fill = false).minimumTouchTarget(),
+                )
+                TextButton(
+                    onClick = viewModel::clearFilters,
+                    modifier = Modifier.padding(start = 8.dp).minimumTouchTarget(),
                 ) { Text("Effacer") }
             }
         }
@@ -300,11 +321,11 @@ fun GalleryScreen(
                             maxLines = 1,
                         )
                     },
-                    modifier = Modifier.weight(1f, fill = false),
+                    modifier = Modifier.weight(1f, fill = false).minimumTouchTarget(),
                 )
                 TextButton(
                     onClick = viewModel::clearFilters,
-                    modifier = Modifier.padding(start = 8.dp),
+                    modifier = Modifier.padding(start = 8.dp).minimumTouchTarget(),
                 ) { Text("Effacer") }
             }
         }
@@ -503,11 +524,22 @@ fun GalleryScreen(
             onOpenVideo = { item -> openVideo(item) },
         )
     }
+
+    videoCandidate?.let { item ->
+        VideoPlayerDialog(
+            uri = item.uri,
+            title = item.displayName,
+            onDismiss = { videoCandidate = null },
+        )
+    }
 }
 
 @Composable
 private fun RowScope.SelectionAction(label: String, onClick: () -> Unit) {
-    TextButton(onClick = onClick, modifier = Modifier.weight(1f)) {
+    TextButton(
+        onClick = onClick,
+        modifier = Modifier.weight(1f).minimumTouchTarget(),
+    ) {
         Text(text = label, style = MaterialTheme.typography.labelSmall, maxLines = 1)
     }
 }
@@ -556,7 +588,7 @@ private fun MediaThumbnail(
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick),
     ) {
-        AsyncImage(
+        ThumbnailImage(
             model = item.uri,
             contentDescription = item.displayName,
             contentScale = ContentScale.Crop,
@@ -569,6 +601,8 @@ private fun MediaThumbnail(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(2.dp)
+                    .minimumTouchTarget()
+                    .semantics { contentDescription = "Sélectionner ${item.displayName}" }
                     .background(Color.White.copy(alpha = 0.7f)),
             )
         } else {
@@ -576,7 +610,10 @@ private fun MediaThumbnail(
                 TextButton(
                     onClick = { expanded = true },
                     contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
-                    modifier = Modifier.background(Color.Black.copy(alpha = 0.55f)),
+                    modifier = Modifier
+                        .background(Color.Black.copy(alpha = 0.55f))
+                        .minimumTouchTarget()
+                        .semantics { contentDescription = "Actions pour ${item.displayName}" },
                 ) {
                     Text(text = "⋮", color = Color.White)
                 }

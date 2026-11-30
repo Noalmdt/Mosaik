@@ -20,6 +20,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
+import com.mosaik.gallery.domain.face.FaceGeometry
 import kotlin.math.atan2
 import kotlin.math.hypot
 
@@ -95,7 +96,9 @@ object FaceAligner {
             TEMPLATE[2] - TEMPLATE[0],
             TEMPLATE[3] - TEMPLATE[1],
         )
-        require(sourceEyeDistance > 1f) { "Yeux trop proches pour un alignement fiable" }
+        require(sourceEyeDistance >= FaceGeometry.MIN_EYE_DISTANCE_PX) {
+            "Yeux trop proches pour un alignement fiable"
+        }
 
         val scale = targetEyeDistance / sourceEyeDistance
         val sourceAngle = atan2(

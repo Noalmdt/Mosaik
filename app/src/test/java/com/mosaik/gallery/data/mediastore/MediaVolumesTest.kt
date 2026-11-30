@@ -40,4 +40,46 @@ class MediaVolumesTest {
     fun `espaces autour du volume sont supprimes`() {
         assertEquals("70c9-131f", MediaVolumes.normalize("  70c9-131f  "))
     }
+
+    @Test
+    fun `avant Android 10 une seule collection est utilisee`() {
+        assertEquals(
+            listOf("content://media/external/images/media"),
+            MediaVolumes.collectionUris(isVideo = false, volumeName = "70c9-131f", sdkInt = 28),
+        )
+    }
+
+    @Test
+    fun `volume principal garde une seule collection`() {
+        assertEquals(
+            listOf("content://media/external/video/media"),
+            MediaVolumes.collectionUris(
+                isVideo = true,
+                volumeName = MediaVolumes.PRIMARY,
+                sdkInt = 29,
+            ),
+        )
+    }
+
+    @Test
+    fun `carte amovible images est essayee avant le repli interne`() {
+        assertEquals(
+            listOf(
+                "content://media/70c9-131f/images/media",
+                "content://media/external/images/media",
+            ),
+            MediaVolumes.collectionUris(isVideo = false, volumeName = " 70c9-131f ", sdkInt = 35),
+        )
+    }
+
+    @Test
+    fun `carte amovible videos utilise la collection video du volume`() {
+        assertEquals(
+            listOf(
+                "content://media/70c9-131f/video/media",
+                "content://media/external/video/media",
+            ),
+            MediaVolumes.collectionUris(isVideo = true, volumeName = "70c9-131f", sdkInt = 35),
+        )
+    }
 }

@@ -43,11 +43,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.asImageBitmap
 import com.mosaik.gallery.data.editor.ExportFormat
 import com.mosaik.gallery.domain.editor.EditorFilter
+import com.mosaik.gallery.ui.minimumTouchTarget
 
 @Composable
 fun EditorScreen(viewModel: EditorViewModel, modifier: Modifier = Modifier) {
@@ -112,6 +116,7 @@ fun EditorScreen(viewModel: EditorViewModel, modifier: Modifier = Modifier) {
                     selected = params.filter == filter,
                     onClick = { viewModel.change { it.copy(filter = filter) } },
                     label = { Text(filter.label) },
+                    modifier = Modifier.minimumTouchTarget(),
                 )
             }
         }
@@ -201,6 +206,7 @@ fun EditorScreen(viewModel: EditorViewModel, modifier: Modifier = Modifier) {
                     selected = state.format == format,
                     onClick = { viewModel.setFormat(format) },
                     label = { Text(format.extension.uppercase()) },
+                    modifier = Modifier.minimumTouchTarget(),
                 )
             }
         }
@@ -239,6 +245,12 @@ private fun EditSlider(
             onValueChange = onChange,
             onValueChangeFinished = onCommit,
             valueRange = range,
+            modifier = Modifier
+                .minimumTouchTarget()
+                .semantics {
+                    contentDescription = label
+                    stateDescription = String.format("%.2f", value)
+                },
         )
     }
 }

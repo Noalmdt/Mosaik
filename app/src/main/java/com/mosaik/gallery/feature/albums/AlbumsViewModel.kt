@@ -19,6 +19,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mosaik.gallery.data.repository.MediaRepository
 import com.mosaik.gallery.domain.gallery.Album
+import com.mosaik.gallery.domain.gallery.VirtualAlbum
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,6 +28,7 @@ import kotlinx.coroutines.launch
 
 data class AlbumsUiState(
     val albums: List<Album> = emptyList(),
+    val virtualAlbums: List<VirtualAlbum> = emptyList(),
     val isRefreshing: Boolean = false,
     val error: String? = null,
 )
@@ -47,10 +49,18 @@ class AlbumsViewModel(
         if (_uiState.value.isRefreshing) return
         viewModelScope.launch {
             _uiState.update { it.copy(isRefreshing = true, error = null) }
-            runCatching { repository.albums() }
-                .onSuccess { albums ->
+            runCatching {
+                val nowSeconds = System.currentTimeMillis() / 1_000L
+                repository.albums() to repository.virtualAlbums(nowSeconds)
+            }
+                .onSuccess { (albums, virtualAlbums) ->
                     _uiState.update {
-                        it.copy(albums = albums, isRefreshing = false, error = null)
+                        it.copy(
+                            albums = albums,
+                            virtualAlbums = virtualAlbums,
+                            isRefreshing = false,
+                            error = null,
+                        )
                     }
                 }
                 .onFailure { throwable ->

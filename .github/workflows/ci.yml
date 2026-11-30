@@ -1,0 +1,72 @@
+# Intégration continue de Mosaïk.
+#
+# Ce workflow ne contient aucun secret et ne publie rien : il compile, exécute
+# les tests JVM et conserve l'APK debug comme artefact temporaire. La clé de
+# signature release reste hors du dépôt (voir release/README.md).
+#
+# Le cache Gradle utilise le fournisseur « basic », 100 % open source, plutôt
+# que le cache « enhanced » propriétaire proposé par défaut par l'action.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Tests JVM et APK debug
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v7
+
+      - name: Configurer JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Configurer le SDK Android
+        uses: android-actions/setup-android@v4
+
+      - name: Configurer Gradle (cache open source)
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+
+      # L'index Git stocke gradlew en mode 100644 (dépôt créé sous Windows).
+      # Sans cette étape, un clone Linux refuserait de l'exécuter.
+      - name: Rendre le wrapper exécutable
+        run: chmod +x ./gradlew
+
+      - name: Compiler et tester
+        run: ./gradlew testDebugUnitTest assembleDebug --no-daemon --stacktrace --console=plain
+
+      - name: Publier les rapports de tests
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: rapports-tests
+          path: app/build/reports/tests/testDebugUnitTest
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Publier l'APK debug
+        if: success()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mosaik-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7

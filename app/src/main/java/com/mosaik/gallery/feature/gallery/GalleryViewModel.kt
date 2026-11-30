@@ -76,6 +76,7 @@ private data class GalleryFilters(
     val favoritesOnly: Boolean = false,
     val folder: String? = null,
     val volume: String? = null,
+    val category: String? = null,
 )
 
 data class GalleryUiState(
@@ -84,6 +85,7 @@ data class GalleryUiState(
     val favoritesOnly: Boolean = false,
     val folder: String? = null,
     val volume: String? = null,
+    val category: String? = null,
     val stored: Int = 0,
     val error: String? = null,
     val info: String? = null,
@@ -102,10 +104,15 @@ class GalleryViewModel(
     private val trashRepository: TrashRepository,
     private val initialFolder: String? = null,
     private val initialVolume: String? = null,
+    private val initialCategory: String? = null,
 ) : ViewModel() {
 
     private val _filters = MutableStateFlow(
-        GalleryFilters(folder = initialFolder, volume = initialVolume),
+        GalleryFilters(
+            folder = initialFolder,
+            volume = initialVolume,
+            category = initialCategory,
+        ),
     )
 
     /** La grille suit la recherche et le filtre favoris sans reconstruire le ViewModel. */
@@ -117,12 +124,17 @@ class GalleryViewModel(
                 favoritesOnly = filters.favoritesOnly,
                 albumFolder = filters.folder,
                 albumVolume = filters.volume,
+                category = filters.category,
             )
         }
         .cachedIn(viewModelScope)
 
     private val _uiState = MutableStateFlow(
-        GalleryUiState(folder = initialFolder, volume = initialVolume),
+        GalleryUiState(
+            folder = initialFolder,
+            volume = initialVolume,
+            category = initialCategory,
+        ),
     )
     val uiState: StateFlow<GalleryUiState> = _uiState.asStateFlow()
 
@@ -164,13 +176,19 @@ class GalleryViewModel(
     fun clearFilters() {
         _filters.update { GalleryFilters() }
         _uiState.update {
-            it.copy(query = "", favoritesOnly = false, folder = null, volume = null)
+            it.copy(
+                query = "",
+                favoritesOnly = false,
+                folder = null,
+                volume = null,
+                category = null,
+            )
         }
     }
 
-    /** Un album ouvert depuis l'écran Albums remplace la recherche textuelle. */
+    /** Un album ou une catégorie ouverts depuis Albums remplace la recherche textuelle. */
     private fun GalleryFilters.spec(): GallerySearchSpec =
-        if (folder != null) GallerySearchSpec() else GallerySearch.parse(query)
+        if (folder != null || category != null) GallerySearchSpec() else GallerySearch.parse(query)
 
     /** Le favori n'est jamais écrit dans MediaStore, seulement dans l'index chiffré. */
     fun toggleFavorite(item: MediaItem) {
@@ -209,6 +227,7 @@ class GalleryViewModel(
                     favoritesOnly = filters.favoritesOnly,
                     albumFolder = filters.folder,
                     albumVolume = filters.volume,
+                    category = filters.category,
                 )
             }.getOrDefault(emptyList())
             val source = if (all.isEmpty()) listOf(item) else all
@@ -250,6 +269,7 @@ class GalleryViewModel(
                     favoritesOnly = filters.favoritesOnly,
                     albumFolder = filters.folder,
                     albumVolume = filters.volume,
+                    category = filters.category,
                 )
             }.getOrDefault(emptyList())
             if (all.isNotEmpty()) _uiState.update { it.copy(selection = SelectionUiState(all)) }

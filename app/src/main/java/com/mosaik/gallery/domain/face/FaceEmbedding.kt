@@ -19,13 +19,15 @@ package com.mosaik.gallery.domain.face
  * Un visage aligné, associé à son vecteur local.
  *
  * Aucune image ni vecteur ne quitte l'appareil. [mediaUri] permet de retrouver
- * la photo d'origine sans dupliquer les médias dans le coffre facial.
+ * la photo d'origine sans dupliquer les médias dans le coffre facial. [box]
+ * est la zone du visage sur cette photo, utilisée pour afficher un recadrage.
  */
 data class FaceEmbedding(
     val id: String,
     val mediaUri: String,
     val faceIndex: Int,
     val vector: FloatArray,
+    val box: FaceRect = FaceRect.FULL,
 )
 
 /** Groupe de visages supposés représenter la même personne. */

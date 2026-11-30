@@ -53,8 +53,8 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import coil.compose.AsyncImage
 import com.mosaik.gallery.data.vault.VaultItem
+import com.mosaik.gallery.ui.ThumbnailImage
 
 /** Coffre médias : PIN/biométrie, FLAG_SECURE et aperçus déchiffrés temporaires. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -203,9 +203,10 @@ private fun VaultItemCard(
             modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            AsyncImage(
+            ThumbnailImage(
                 model = preview,
                 contentDescription = item.displayName,
+                decodeSize = 96.dp,
                 modifier = Modifier.size(64.dp),
                 contentScale = ContentScale.Crop,
             )
