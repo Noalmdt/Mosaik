@@ -215,8 +215,14 @@ class GalleryViewModel(
         }
     }
 
-    private fun List<MediaItem>.withFavorite(id: Long, favorite: Boolean): List<MediaItem> =
-        map { if (it.mediaStoreId == id) it.copy(isLocalFavorite = favorite) else it }
+    /** Ne remplace qu'une entrée : évite de recopier toute la visionneuse à chaque tap. */
+    private fun List<MediaItem>.withFavorite(id: Long, favorite: Boolean): List<MediaItem> {
+        val index = indexOfFirst { it.mediaStoreId == id }
+        if (index < 0) return this
+        return toMutableList().also { items ->
+            items[index] = items[index].copy(isLocalFavorite = favorite)
+        }
+    }
 
     fun openViewer(item: MediaItem) {
         viewModelScope.launch {

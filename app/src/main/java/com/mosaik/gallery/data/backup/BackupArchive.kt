@@ -227,23 +227,19 @@ class BackupArchive(
             if (selection.isEnabled(BackupCategory.VAULT)) {
                 val file = textFile(extracted, "data/vault.json")
                 if (file != null) {
-                    vaultStore.importJson(
-                        file.readText(Charsets.UTF_8),
-                        File(extracted, "files/vault"),
-                    )
+                    val json = file.readText(Charsets.UTF_8)
+                    vaultStore.importJson(json, File(extracted, "files/vault"))
                     vaultRepository.reload()
-                    result = result.copy(vaultRestored = countItems(file.readText(Charsets.UTF_8)))
+                    result = result.copy(vaultRestored = countItems(json))
                 }
             }
             if (selection.isEnabled(BackupCategory.TRASH)) {
                 val file = textFile(extracted, "data/trash.json")
                 if (file != null) {
-                    trashStore.importJson(
-                        file.readText(Charsets.UTF_8),
-                        File(extracted, "files/trash"),
-                    )
+                    val json = file.readText(Charsets.UTF_8)
+                    trashStore.importJson(json, File(extracted, "files/trash"))
                     trashRepository.reload()
-                    result = result.copy(trashRestored = countItems(file.readText(Charsets.UTF_8)))
+                    result = result.copy(trashRestored = countItems(json))
                 }
             }
 

@@ -29,8 +29,8 @@ import com.mosaik.gallery.domain.gallery.GallerySearchSpec
 import com.mosaik.gallery.domain.gallery.VirtualAlbum
 import com.mosaik.gallery.domain.gallery.VirtualAlbumKind
 import com.mosaik.gallery.domain.gallery.VirtualMediaFacts
-import com.mosaik.gallery.domain.gallery.matchesVirtualAlbum
 import com.mosaik.gallery.domain.gallery.recentSinceSeconds
+import com.mosaik.gallery.domain.gallery.virtualAlbumSummaries
 import com.mosaik.gallery.domain.model.MediaItem
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -115,25 +115,18 @@ class MediaRepository(
      */
     suspend fun virtualAlbums(nowSeconds: Long): List<VirtualAlbum> {
         val items = allItems()
-        if (items.isEmpty()) return emptyList()
-        return VirtualAlbumKind.values().mapNotNull { kind ->
-            val matching = items.filter { item ->
-                matchesVirtualAlbum(kind, item.toVirtualFacts(), nowSeconds)
-            }
-            if (matching.isEmpty()) {
-                null
-            } else {
-                val cover = matching.maxWith(
-                    compareBy<MediaItem> { it.dateAddedSeconds }
-                        .thenBy { it.mediaStoreId },
-                )
-                VirtualAlbum(
-                    kind = kind,
-                    mediaCount = matching.size,
-                    coverUri = cover.uri,
-                    newestSeconds = cover.dateAddedSeconds,
-                )
-            }
+        return virtualAlbumSummaries(
+            items = items,
+            nowSeconds = nowSeconds,
+            factsOf = { it.toVirtualFacts() },
+            tieBreakerOf = { it.mediaStoreId },
+        ).map { summary ->
+            VirtualAlbum(
+                kind = summary.kind,
+                mediaCount = summary.mediaCount,
+                coverUri = summary.cover.uri,
+                newestSeconds = summary.newestSeconds,
+            )
         }
     }
 

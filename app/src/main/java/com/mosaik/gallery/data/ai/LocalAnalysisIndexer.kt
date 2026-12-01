@@ -24,6 +24,7 @@ import com.mosaik.gallery.domain.ai.ContentFingerprint
 import com.mosaik.gallery.domain.ai.ImageQuality
 import com.mosaik.gallery.domain.ai.QualityMetrics
 import com.mosaik.gallery.domain.ai.TagInput
+import com.mosaik.gallery.domain.ai.sampleSizeFor
 import com.mosaik.gallery.domain.model.MediaItem
 import java.security.MessageDigest
 
@@ -113,12 +114,8 @@ class LocalAnalysisIndexer(context: Context) {
         }
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
 
-        var sampleSize = 1
-        while (maxOf(bounds.outWidth, bounds.outHeight) / sampleSize > IMAGE_SAMPLE_SIZE) {
-            sampleSize *= 2
-        }
         val options = BitmapFactory.Options().apply {
-            inSampleSize = sampleSize
+            inSampleSize = sampleSizeFor(bounds.outWidth, bounds.outHeight, IMAGE_SAMPLE_SIZE)
             inPreferredConfig = Bitmap.Config.ARGB_8888
         }
         val bitmap = try {

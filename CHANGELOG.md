@@ -4,6 +4,16 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les versions 
 
 ## [Non publié]
 
+### Optimisé
+
+- Session 36 : calcul des catégories automatiques en un seul passage au lieu de six (`VirtualAlbumSummaries.kt`), avec compteurs, couvertures et départage identiques.
+- Session 36 : `sampleSizeFor` extrait dans le domaine pur et partagé avec `LocalAnalysisIndexer`, avec 3 tests JVM dédiés.
+- Session 36 : bascule d'un favori ne recopie plus toute la visionneuse ni la sélection.
+- Session 36 : restauration lit une seule fois les JSON coffre/corbeille au lieu de les décoder deux fois.
+- Build `BUILD SUCCESSFUL in 11m 41s`, **159 tests JVM verts sur 29 suites** (7 nouveaux tests), APK debug de **131 249 451 octets** (755 entrées, 20 dex). Aucun appareil connecté ; modifications locales non commitées ni poussées ; aucune clé release.
+
+## [0.2.0-dev] - 2026-11-30
+
 - Publication initiale du dépôt public `Noalmdt/Mosaik` (commit `7cca49c`, signalement privé de vulnérabilité activé), après vérification de l'absence de secrets, de médias personnels et d'adresses privées dans l'historique. Les corrections ci-dessous sont **publiées sur `main` le 2026-11-30**, après le commit initial `7cca49c`.
 
 ### Corrigé
@@ -22,7 +32,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les versions 
 - 17 nouveaux tests JVM (135 au total) ; APK debug de **128 987 852 octets** (511 entrées, modèles et icône vérifiés). Aucun appareil connecté : installation et validation matérielle en attente.
 - Session 32 : accessibilité TalkBack et cibles tactiles 48 dp sur les contrôles principaux, nouveau composable `ThumbnailImage` bornant le décodage Coil des vignettes, extraction de `MediaVolumes.collectionUris` pour tests JVM. **144 tests au total**, APK debug de **128 959 495 octets** (511 entrées, modèles vérifiés), non installé faute d'appareil connecté.
 - Session 33 : lecteur vidéo **local intégré** avec AndroidX Media3 1.5.1 (`ExoPlayer` + `PlayerView`) — nouveau `VideoPlayerDialog` avec lecture/pause, barre de progression, sauts −10 s / +10 s, bouton Retour et reprise de la position après rotation (`rememberSaveable`). Le tap sur une vidéo et le bouton « Lire » ouvrent ce lecteur ; la visionneuse d'image est fermée au préalable. Un repère « ▶ Lire la vidéo » distingue les vidéos dans la visionneuse. Aucune permission ni accès réseau supplémentaire ; l'ancien `Intent.ACTION_VIEW` n'est plus utilisé pour les vidéos. Build `BUILD SUCCESSFUL in 15m 44s`, **144 tests JVM verts**, APK debug de **131 104 509 octets** (755 entrées, 20 dex ; `androidx/media3/exoplayer/ExoPlayer`, `androidx/media3/ui/PlayerView` et `VideoPlayerDialog` vérifiés dans `classes12.dex`, Media3 aussi dans `classes18.dex`, trois modèles présents), non installé faute d'appareil connecté.
-- Session 34 : **catégories automatiques** dans l'écran Albums (Vidéos, Images, Captures, Téléchargements, Récents, Favoris) calculées depuis l'index local, **sans nouvelle table ni migration Room**. Règles pures testables en JVM, filtre SQL optionnel `category`/`recentSince`, couvertures réelles, navigation `album?folder=…&volume=…&category=…` et puce « Catégorie : … ». Le lecteur vidéo local gagne la **vitesse de lecture** (1×, 1,25×, 1,5×, 2×, 0,75×), la **sourdine**, le **masquage des barres système** et des **messages d'erreur traduits** (fonction pure couverte par 3 tests). Nouveau **`GUIDE_UTILISATEUR.md`**. **Licences** : inventaire des dépendances transitives ajouté à `THIRD_PARTY_LICENSES.md` §2.1 (Media3, Guava, jsr305, protobuf-javalite, Flogger, Datatransport, OkHttp/Okio), avec contrôle des `classes*.dex`. **CI** : `.github/workflows/ci.yml` (JDK 17, SDK Android, cache Gradle open source, tests JVM et APK debug en artefacts de 7 jours, aucun secret), déclenché par la publication du 2026-11-30 et **vert au premier run** (`e2c8f41`). Build `BUILD SUCCESSFUL in 6m 31s`, **152 tests JVM verts sur 27 suites**, APK debug de **131 247 757 octets** (755 entrées, 20 dex, trois modèles intacts), non installé faute d'appareil connecté.
+- Session 34 : **catégories automatiques** dans l'écran Albums (Vidéos, Images, Captures, Téléchargements, Récents, Favoris) calculées depuis l'index local, **sans nouvelle table ni migration Room**. Règles pures testables en JVM, filtre SQL optionnel `category`/`recentSince`, couvertures réelles, navigation `album?folder=…&volume=…&category=…` et puce « Catégorie : … ». Le lecteur vidéo local gagne la **vitesse de lecture** (1×, 1,25×, 1,5×, 2×, 0,75×), la **sourdine**, le **masquage des barres système** et des **messages d'erreur traduits** (fonction pure couverte par 3 tests). Nouveau **`GUIDE_UTILISATEUR.md`**. **Licences** : inventaire des dépendances transitives ajouté à `THIRD_PARTY_LICENSES.md` §2.1 (Media3, Guava, jsr305, protobuf-javalite, Flogger, Datatransport, OkHttp/Okio), avec contrôle des `classes*.dex`. **CI** : `.github/workflows/ci.yml` (JDK 17, SDK Android, cache Gradle open source, tests JVM et APK debug en artefacts de 7 jours, aucun secret), déclenché par la publication du 2026-11-30 et **vert sur les deux runs** (`e2c8f41` puis `86c92aa`). Build `BUILD SUCCESSFUL in 6m 31s`, **152 tests JVM verts sur 27 suites**, APK debug de **131 247 757 octets** (755 entrées, 20 dex, trois modèles intacts), non installé faute d'appareil connecté.
 - Aucune version release signée n'est encore produite.
 
 ### Validé sur le WP56 (session 35)
@@ -52,5 +62,5 @@ Version de développement installée et partiellement validée techniquement sur
 ### Non terminé
 
 - Validation réelle de la migration entre deux appareils et de l'USB OTG (matériel indisponible).
-- Lecteur vidéo intégré : reporté dans cette version 0.1.0-dev, désormais codé en session 33 (non publié, voir `[Non publié]`). Recherche sémantique et souvenirs automatiques toujours reportés.
+- Lecteur vidéo intégré : reporté dans cette version 0.1.0-dev, puis codé en session 33 et publié sur `main` le 2026-11-30 avec les sessions 30-35 (voir `[0.2.0-dev]`). Recherche sémantique et souvenirs automatiques toujours reportés.
 - Aucune clé de signature release : uniquement des APK debug.
